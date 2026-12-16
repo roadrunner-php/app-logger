@@ -97,6 +97,27 @@ final class Logger
     }
 
     /**
+     * Never fails: a value that cannot be represented must not cost the reader the rest of the entry.
+     *
+     * Inside arrays and objects JSON replaces what it cannot hold: a reference cycle or a resource with `null`,
+     * a non-finite float with `0`.
+     */
+    private static function prepareValue(mixed $value): string
+    {
+        try {
+            return match (true) {
+                \is_string($value), $value instanceof \Stringable => self::toUtf8((string) $value),
+                \is_float($value) && !\is_finite($value) => (string) $value,
+                \is_resource($value) => '[' . \get_debug_type($value) . ']',
+                default => (string) \json_encode($value, \JSON_PARTIAL_OUTPUT_ON_ERROR | self::JSON_FLAGS),
+            };
+        } catch (\Throwable $e) {
+            // User code: __toString() or jsonSerialize()
+            return self::toUtf8(\sprintf('[%s: %s]', \get_debug_type($value), $e->getMessage()));
+        }
+    }
+
+    /**
      * @param TContext $context
      * @throws LoggerException
      */
@@ -112,14 +133,10 @@ final class Logger
 
                 /** @var mixed $value */
                 foreach ($context as $key => $value) {
-                    try {
-                        $attrs[] = new LogAttrs(data: [
-                            'key' => self::toUtf8((string) $key),
-                            'value' => $this->prepareValue($value),
-                        ]);
-                    } catch (\Throwable) {
-                        // We can't log this value, so we just skip it.
-                    }
+                    $attrs[] = new LogAttrs(data: [
+                        'key' => self::toUtf8((string) $key),
+                        'value' => self::prepareValue($value),
+                    ]);
                 }
 
                 $level = $level->name . 'WithContext';
@@ -146,17 +163,5 @@ final class Logger
         $message = \str_replace(["\t", "\n"], ' ', $e->getMessage());
 
         throw new LoggerException($message, $e->getCode(), $e);
-    }
-
-    /**
-     * @throws \Throwable
-     */
-    private function prepareValue(mixed $value): string
-    {
-        if (\is_string($value) || $value instanceof \Stringable) {
-            return self::toUtf8((string) $value);
-        }
-
-        return \json_encode($value, \JSON_THROW_ON_ERROR | self::JSON_FLAGS);
     }
 }

@@ -8,6 +8,8 @@ use Mockery as m;
 use RoadRunner\Logger\Exception\LoggerException;
 use RoadRunner\Logger\Logger;
 use RoadRunner\Logger\LogLevel;
+use RoadRunner\Logger\Tests\Stub\ThrowingJsonValue;
+use RoadRunner\Logger\Tests\Stub\ThrowingValue;
 use Spiral\Goridge\Exception\TransportException;
 use Spiral\Goridge\RPC\Codec\ProtobufCodec;
 use Spiral\Goridge\RPC\Exception\CodecException;
@@ -51,6 +53,20 @@ final class LoggerTest
         }, "caf\u{FFFD}"];
         yield 'invalid UTF-8 in a map' => [['a' => "caf\xE9"], "{\"a\":\"caf\u{FFFD}\"}"];
         yield 'slashes and unicode' => [['path' => '/var/log', 'name' => 'Дорога'], '{"path":"/var/log","name":"Дорога"}'];
+    }
+
+    public static function unencodableValues(): iterable
+    {
+        $cycle = ['a' => 1];
+        $cycle['self'] = &$cycle;
+
+        yield 'NAN' => [\NAN, 'NAN'];
+        yield 'infinity' => [-\INF, '-INF'];
+        yield 'NAN in an array' => [['nan' => \NAN, 'ok' => 1], '{"nan":0,"ok":1}'];
+        yield 'resource' => [\fopen('php://memory', 'r'), '[resource (stream)]'];
+        yield 'reference cycle' => [$cycle, '{"a":1,"self":null}'];
+        yield 'throwing stringable' => [new ThrowingValue("caf\xE9"), '[' . ThrowingValue::class . ": caf\u{FFFD}]"];
+        yield 'throwing JSON value' => [new ThrowingJsonValue('broken'), '[' . ThrowingJsonValue::class . ': broken]'];
     }
 
     public static function levels(): iterable
@@ -249,18 +265,20 @@ final class LoggerTest
         $this->logger->info("caf\xE9", ["k\xE9" => 'bar']);
     }
 
-    public function testContextValueThatCannotBeEncodedIsSkipped(): void
+    #[DataProvider('unencodableValues')]
+    public function testContextValueThatCannotBeEncodedIsReplaced(mixed $value, string $expected): void
     {
         $this->rpc
             ->assertDefinedCodec(ProtobufCodec::class)
             ->assertCalledWithContext(LogLevel::Warning, [
                 'message' => 'some message',
                 'logAttrs' => [
+                    ['key' => 'broken', 'value' => $expected],
                     ['key' => 'kept', 'value' => 'yes'],
                 ],
             ]);
 
-        $this->logger->warning('some message', ['nan' => \NAN, 'kept' => 'yes']);
+        $this->logger->warning('some message', ['broken' => $value, 'kept' => 'yes']);
     }
 
     public function testStringableMessage(): void
