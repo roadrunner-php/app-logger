@@ -6,12 +6,17 @@ on:
 
 name: testo
 
+permissions:
+  contents: read
+
 jobs:
   testo:
     uses: spiral/gh-actions/.github/workflows/testo.yml@master
     with:
       os: >-
         ['ubuntu-latest']
+      dependencies: >-
+        ['lowest', 'highest']
       codecov: true
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
