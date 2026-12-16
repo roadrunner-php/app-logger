@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Testo\Application\Config\ApplicationConfig;
+use Testo\Application\Config\FinderConfig;
 use Testo\Application\Config\SuiteConfig;
 use Testo\Bridge\Mockery\MockeryPlugin;
 
@@ -14,7 +15,11 @@ return new ApplicationConfig(
     suites: [
         new SuiteConfig(
             name: 'Unit',
-            location: ['tests'],
+            location: new FinderConfig(include: ['tests'], exclude: ['tests/Acceptance']),
+        ),
+        new SuiteConfig(
+            name: 'Acceptance',
+            location: ['tests/Acceptance'],
         ),
     ],
     plugins: [
