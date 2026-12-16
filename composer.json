@@ -74,6 +74,10 @@
             "@putenv XDEBUG_MODE=coverage",
             "infection --ansi --threads=max --logger-github --show-mutations=0 --min-msi=95 --min-covered-msi=95"
         ],
+        "infect:ci-diff": [
+            "@putenv XDEBUG_MODE=coverage",
+            "infection --ansi --threads=max --logger-github --show-mutations=0 --min-msi=95 --min-covered-msi=95 --git-diff-lines --ignore-msi-with-no-mutations"
+        ],
         "test": "testo",
         "test:acceptance": "testo --suite=Acceptance",
         "psalm": "psalm -c vendor-bin/psalm/psalm.xml",
