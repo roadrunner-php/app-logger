@@ -10,7 +10,7 @@
         "text": "runtime/infection.log",
         "github": true,
         "stryker": {
-            "report": "1.x"
+            "report": "2.x"
         }
     }
 }
