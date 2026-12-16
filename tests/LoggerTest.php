@@ -41,6 +41,15 @@ final class LoggerTest
         yield 'slashes and unicode' => [['path' => '/var/log', 'name' => 'Дорога'], '{"path":"/var/log","name":"Дорога"}'];
     }
 
+    public static function levels(): iterable
+    {
+        yield 'error' => ['error'];
+        yield 'warning' => ['warning'];
+        yield 'info' => ['info'];
+        yield 'debug' => ['debug'];
+        yield 'log' => ['log'];
+    }
+
     public function testErrorCall(): void
     {
         $this->rpc->assertCalled(LogLevel::Error, 'foo');
@@ -62,14 +71,6 @@ final class LoggerTest
             ]);
 
         $this->logger->error('some message', ['foo' => 'bar']);
-    }
-
-    public function testIfErrorCallFailedThrowAnException(): void
-    {
-        Expect::exception(LoggerException::class)->withMessageContaining('Something went wrong');
-
-        $this->rpc->callShouldThrowException(new LoggerException('Something went wrong'));
-        $this->logger->error('foo');
     }
 
     public function testWarningCall(): void
@@ -95,14 +96,6 @@ final class LoggerTest
         $this->logger->warning('some message', ['foo' => 'bar']);
     }
 
-    public function testIfWarningCallFailedThrowAnException(): void
-    {
-        Expect::exception(LoggerException::class)->withMessageContaining('Something went wrong');
-
-        $this->rpc->callShouldThrowException(new LoggerException('Something went wrong'));
-        $this->logger->warning('foo');
-    }
-
     public function testInfoCall(): void
     {
         $this->rpc->assertCalled(LogLevel::Info, 'foo');
@@ -124,14 +117,6 @@ final class LoggerTest
             ]);
 
         $this->logger->info('some message', ['foo' => 'bar']);
-    }
-
-    public function testIfInfoCallFailedThrowAnException(): void
-    {
-        Expect::exception(LoggerException::class)->withMessageContaining('Something went wrong');
-
-        $this->rpc->callShouldThrowException(new LoggerException('Something went wrong'));
-        $this->logger->info('foo');
     }
 
     public function testDebugCall(): void
@@ -157,14 +142,6 @@ final class LoggerTest
         $this->logger->debug('some message', ['foo' => 'bar']);
     }
 
-    public function testIfDebugCallFailedThrowAnException(): void
-    {
-        Expect::exception(LoggerException::class)->withMessageContaining('Something went wrong');
-
-        $this->rpc->callShouldThrowException(new LoggerException('Something went wrong'));
-        $this->logger->debug('foo');
-    }
-
     public function testLogCall(): void
     {
         $this->rpc->assertCalled(LogLevel::Log, 'foo');
@@ -186,14 +163,6 @@ final class LoggerTest
             ]);
 
         $this->logger->log('some message', ['foo' => 'bar']);
-    }
-
-    public function testIfLogCallFailedThrowAnException(): void
-    {
-        Expect::exception(LoggerException::class)->withMessageContaining('Something went wrong');
-
-        $this->rpc->callShouldThrowException(new LoggerException('Something went wrong'));
-        $this->logger->log('foo');
     }
 
     #[DataProvider('contextValues')]
@@ -277,7 +246,8 @@ final class LoggerTest
         }, ['foo' => 'bar']);
     }
 
-    public function testServiceExceptionIsWrappedIntoLoggerException(): void
+    #[DataProvider('levels')]
+    public function testServiceExceptionIsWrappedIntoLoggerException(string $method): void
     {
         $previous = new ServiceException("Something\twent\nwrong", 42);
         Expect::exception(LoggerException::class, same: true)
@@ -286,10 +256,11 @@ final class LoggerTest
             ->withPrevious($previous);
 
         $this->rpc->callShouldThrowException($previous);
-        $this->logger->error('foo');
+        $this->logger->{$method}('foo');
     }
 
-    public function testServiceExceptionWithContextIsWrappedIntoLoggerException(): void
+    #[DataProvider('levels')]
+    public function testServiceExceptionWithContextIsWrappedIntoLoggerException(string $method): void
     {
         $previous = new ServiceException('Something went wrong', 42);
         Expect::exception(LoggerException::class, same: true)
@@ -300,7 +271,7 @@ final class LoggerTest
         $this->rpc
             ->assertDefinedCodec(ProtobufCodec::class)
             ->callShouldThrowException($previous);
-        $this->logger->error('foo', ['foo' => 'bar']);
+        $this->logger->{$method}('foo', ['foo' => 'bar']);
     }
 
     #[BeforeTest]
