@@ -14,8 +14,12 @@ use Spiral\Goridge\RPC\Exception\CodecException;
 use Spiral\Goridge\RPC\RPCInterface;
 
 /**
- * @psalm-type TMessage = string|\Stringable
- * @psalm-type TContext = array<array-key, mixed>
+ * Sends log entries to the RoadRunner `app-logger` plugin over RPC.
+ *
+ * Context values are sent as strings: scalars, arrays and objects are JSON-encoded, strings and `Stringable` objects
+ * go as is. A value that cannot be encoded is replaced, never dropped.
+ *
+ * @api
  */
 final class Logger
 {
@@ -31,10 +35,11 @@ final class Logger
     }
 
     /**
-     * Log an emergency message to the logs.
+     * Write an entry with the `error` level to the `app` channel.
      *
-     * @param TMessage $message
-     * @param TContext $context
+     * @param array<array-key, mixed> $context
+     *
+     * @throws LoggerException
      */
     public function error(string|\Stringable $message, array $context = []): void
     {
@@ -42,10 +47,11 @@ final class Logger
     }
 
     /**
-     * Log a warning message to the logs.
+     * Write an entry with the `warning` level to the `app` channel.
      *
-     * @param TMessage $message
-     * @param TContext $context
+     * @param array<array-key, mixed> $context
+     *
+     * @throws LoggerException
      */
     public function warning(string|\Stringable $message, array $context = []): void
     {
@@ -53,10 +59,11 @@ final class Logger
     }
 
     /**
-     * Log an informational message to the logs.
+     * Write an entry with the `info` level to the `app` channel.
      *
-     * @param TMessage $message
-     * @param TContext $context
+     * @param array<array-key, mixed> $context
+     *
+     * @throws LoggerException
      */
     public function info(string|\Stringable $message, array $context = []): void
     {
@@ -64,10 +71,11 @@ final class Logger
     }
 
     /**
-     * Log a debug message to the logs.
+     * Write an entry with the `debug` level to the `app` channel.
      *
-     * @param TMessage $message
-     * @param TContext $context
+     * @param array<array-key, mixed> $context
+     *
+     * @throws LoggerException
      */
     public function debug(string|\Stringable $message, array $context = []): void
     {
@@ -75,10 +83,12 @@ final class Logger
     }
 
     /**
-     * Log a message to the logs.
+     * Write a raw line to the standard error of the RoadRunner server, bypassing the level, format and output settings
+     * of the `app` channel.
      *
-     * @param TMessage $message
-     * @param TContext $context
+     * @param array<array-key, mixed> $context
+     *
+     * @throws LoggerException
      */
     public function log(string|\Stringable $message, array $context = []): void
     {
@@ -118,7 +128,7 @@ final class Logger
     }
 
     /**
-     * @param TContext $context
+     * @param array<array-key, mixed> $context
      * @throws LoggerException
      */
     private function send(LogLevel $level, string|\Stringable $message, array $context = []): void
