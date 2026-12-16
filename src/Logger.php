@@ -7,6 +7,7 @@ namespace RoadRunner\Logger;
 use RoadRunner\AppLogger\DTO\V1\LogAttrs;
 use RoadRunner\AppLogger\DTO\V1\LogEntry;
 use RoadRunner\Logger\Exception\LoggerException;
+use RoadRunner\Logger\Internal\Utf8;
 use Spiral\Goridge\Exception\GoridgeException;
 use Spiral\Goridge\RPC\Codec\ProtobufCodec;
 use Spiral\Goridge\RPC\CodecInterface;
@@ -96,17 +97,6 @@ final class Logger
     }
 
     /**
-     * Replaces invalid UTF-8 sequences with U+FFFD: both the Protobuf and the JSON codec reject such strings.
-     */
-    private static function toUtf8(string $value): string
-    {
-        // A JSON round trip rather than mb_scrub(): ext-mbstring is not required, and its polyfill drops the bytes
-        return \preg_match('//u', $value) === 1
-            ? $value
-            : (string) \json_decode(\json_encode($value, \JSON_THROW_ON_ERROR | self::JSON_FLAGS));
-    }
-
-    /**
      * Never fails: a value that cannot be represented must not cost the reader the rest of the entry.
      *
      * Inside arrays and objects JSON replaces what it cannot hold: a reference cycle or a resource with `null`,
@@ -116,14 +106,14 @@ final class Logger
     {
         try {
             return match (true) {
-                \is_string($value), $value instanceof \Stringable => self::toUtf8((string) $value),
+                \is_string($value), $value instanceof \Stringable => Utf8::scrub((string) $value),
                 \is_float($value) && !\is_finite($value) => (string) $value,
                 \is_resource($value) => '[' . \get_debug_type($value) . ']',
                 default => (string) \json_encode($value, \JSON_PARTIAL_OUTPUT_ON_ERROR | self::JSON_FLAGS),
             };
         } catch (\Throwable $e) {
             // User code: __toString() or jsonSerialize()
-            return self::toUtf8(\sprintf('[%s: %s]', \get_debug_type($value), $e->getMessage()));
+            return Utf8::scrub(\sprintf('[%s: %s]', \get_debug_type($value), $e->getMessage()));
         }
     }
 
@@ -133,7 +123,7 @@ final class Logger
      */
     private function send(LogLevel $level, string|\Stringable $message, array $context = []): void
     {
-        $message = self::toUtf8((string) $message);
+        $message = Utf8::scrub((string) $message);
 
         try {
             if ($context === []) {
@@ -144,7 +134,7 @@ final class Logger
                 /** @var mixed $value */
                 foreach ($context as $key => $value) {
                     $attrs[] = new LogAttrs(data: [
-                        'key' => self::toUtf8((string) $key),
+                        'key' => Utf8::scrub((string) $key),
                         'value' => self::prepareValue($value),
                     ]);
                 }

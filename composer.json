@@ -50,6 +50,9 @@
         "testo/bridge-mockery": "^0.1.2",
         "testo/testo": "^0.10.62"
     },
+    "suggest": {
+        "ext-mbstring": "Less memory to log large strings with invalid UTF-8"
+    },
     "replace": {
         "roadrunner-php/app-logger": "self.version"
     },
