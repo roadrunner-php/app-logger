@@ -75,7 +75,8 @@
             "infection --ansi --threads=max --logger-github --show-mutations=0 --min-msi=95 --min-covered-msi=95"
         ],
         "test": "testo",
-        "psalm":"psalm -c vendor-bin/psalm/psalm.xml",
+        "test:acceptance": "testo --suite=Acceptance",
+        "psalm": "psalm -c vendor-bin/psalm/psalm.xml",
         "psalm:baseline": "psalm -c vendor-bin/psalm/psalm.xml --set-baseline=vendor-bin/psalm/psalm-baseline.xml",
         "psalm:ci": "psalm -c vendor-bin/psalm/psalm.xml --output-format=github --shepherd --show-info=false --stats --threads=4"
     },
