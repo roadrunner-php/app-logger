@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.3](https://github.com/roadrunner-php/app-logger/compare/1.3.2...1.3.3) (2026-12-16)
+
+
+### Code Refactoring
+
+* move Psalm to vendor-bin and upgrade to Psalm 7 ([#23](https://github.com/roadrunner-php/app-logger/issues/23)) ([42a72f9](https://github.com/roadrunner-php/app-logger/commit/42a72f95c099f4fa0d137b30cb0b2b94e652ed83))
+
 ## [1.3.2](https://github.com/roadrunner-php/app-logger/compare/1.3.1...1.3.2) (2026-11-03)
 
 
