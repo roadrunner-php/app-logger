@@ -7,9 +7,10 @@ namespace RoadRunner\Logger;
 use RoadRunner\AppLogger\DTO\V1\LogAttrs;
 use RoadRunner\AppLogger\DTO\V1\LogEntry;
 use RoadRunner\Logger\Exception\LoggerException;
+use Spiral\Goridge\Exception\GoridgeException;
 use Spiral\Goridge\RPC\Codec\ProtobufCodec;
 use Spiral\Goridge\RPC\CodecInterface;
-use Spiral\Goridge\RPC\Exception\ServiceException;
+use Spiral\Goridge\RPC\Exception\CodecException;
 use Spiral\Goridge\RPC\RPCInterface;
 
 /**
@@ -117,7 +118,7 @@ final class Logger
                         ]),
                     );
             }
-        } catch (ServiceException $e) {
+        } catch (GoridgeException|CodecException $e) {
             $this->handleError($e);
         }
     }
@@ -125,7 +126,7 @@ final class Logger
     /**
      * @throws LoggerException
      */
-    private function handleError(ServiceException $e): never
+    private function handleError(GoridgeException|CodecException $e): never
     {
         $message = \str_replace(["\t", "\n"], ' ', $e->getMessage());
 

@@ -13,10 +13,6 @@
     xmlns="https://getpsalm.org/schema/config"
     xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
 >
-    <issueHandlers>
-        <!-- LoggerException is public and extendable: making it final is a BC break -->
-        <ClassMustBeFinal errorLevel="suppress" />
-    </issueHandlers>
     <projectFiles>
         <directory name="src" />
         <ignoreFiles>
