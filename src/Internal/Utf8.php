@@ -9,7 +9,7 @@ namespace RoadRunner\Logger\Internal;
  *
  * @internal
  */
-final class Utf8
+final readonly class Utf8
 {
     /**
      * The branches differ in memory and speed, not in what a test can check.

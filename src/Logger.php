@@ -22,12 +22,12 @@ use Spiral\Goridge\RPC\RPCInterface;
  *
  * @api
  */
-final class Logger
+final readonly class Logger
 {
     private const JSON_FLAGS = \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE;
 
-    private readonly RPCInterface $rpc;
-    private readonly CodecInterface $codec;
+    private RPCInterface $rpc;
+    private CodecInterface $codec;
 
     public function __construct(RPCInterface $rpc)
     {
