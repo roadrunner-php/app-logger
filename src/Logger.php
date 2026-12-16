@@ -55,7 +55,7 @@ final class Logger
      * @param TMessage $message
      * @param TContext $context
      */
-    public function info(string $message, array $context = []): void
+    public function info(string|\Stringable $message, array $context = []): void
     {
         $this->send(LogLevel::Info, $message, $context);
     }

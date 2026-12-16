@@ -242,15 +242,19 @@ final class LoggerTest
 
     public function testStringableMessage(): void
     {
-        $this->rpc->assertCalled(LogLevel::Error, 'stringable');
-
-        $this->logger->error(new class implements \Stringable {
+        $message = new class implements \Stringable {
             #[\Override]
             public function __toString(): string
             {
                 return 'stringable';
             }
-        });
+        };
+
+        $this->rpc->assertCalled(LogLevel::Error, 'stringable');
+        $this->logger->error($message);
+
+        $this->rpc->assertCalled(LogLevel::Info, 'stringable');
+        $this->logger->info($message);
     }
 
     public function testStringableMessageWithContext(): void
