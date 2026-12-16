@@ -8,7 +8,10 @@ use Mockery as m;
 use RoadRunner\Logger\Exception\LoggerException;
 use RoadRunner\Logger\Logger;
 use RoadRunner\Logger\LogLevel;
+use Spiral\Goridge\Exception\TransportException;
 use Spiral\Goridge\RPC\Codec\ProtobufCodec;
+use Spiral\Goridge\RPC\Exception\CodecException;
+use Spiral\Goridge\RPC\Exception\RPCException;
 use Spiral\Goridge\RPC\Exception\ServiceException;
 use Spiral\Goridge\RPC\RPCInterface;
 use Testo\Data\DataProvider;
@@ -48,6 +51,13 @@ final class LoggerTest
         yield 'info' => ['info'];
         yield 'debug' => ['debug'];
         yield 'log' => ['log'];
+    }
+
+    public static function deliveryFailures(): iterable
+    {
+        yield 'connection' => [new TransportException('Not delivered', 7)];
+        yield 'protocol' => [new RPCException('Not delivered', 7)];
+        yield 'codec' => [new CodecException('Not delivered', 7)];
     }
 
     public function testErrorCall(): void
@@ -272,6 +282,18 @@ final class LoggerTest
             ->assertDefinedCodec(ProtobufCodec::class)
             ->callShouldThrowException($previous);
         $this->logger->{$method}('foo', ['foo' => 'bar']);
+    }
+
+    #[DataProvider('deliveryFailures')]
+    public function testDeliveryFailureIsWrappedIntoLoggerException(\Throwable $previous): void
+    {
+        Expect::exception(LoggerException::class, same: true)
+            ->withMessage('Not delivered')
+            ->withCode(7)
+            ->withPrevious($previous);
+
+        $this->rpc->callShouldThrowException($previous);
+        $this->logger->info('foo');
     }
 
     #[BeforeTest]
