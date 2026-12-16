@@ -41,6 +41,15 @@ final class LoggerTest
         yield 'null' => [null, 'null'];
         yield 'list' => [[1, 'two'], '[1,"two"]'];
         yield 'map' => [['a' => ['b' => 1]], '{"a":{"b":1}}'];
+        yield 'invalid UTF-8' => ["/caf\xE9 ж", "/caf\u{FFFD} ж"];
+        yield 'invalid UTF-8 in a stringable' => [new class implements \Stringable {
+            #[\Override]
+            public function __toString(): string
+            {
+                return "caf\xE9";
+            }
+        }, "caf\u{FFFD}"];
+        yield 'invalid UTF-8 in a map' => [['a' => "caf\xE9"], "{\"a\":\"caf\u{FFFD}\"}"];
         yield 'slashes and unicode' => [['path' => '/var/log', 'name' => 'Дорога'], '{"path":"/var/log","name":"Дорога"}'];
     }
 
@@ -203,6 +212,41 @@ final class LoggerTest
             ]);
 
         $this->logger->debug('some message', ['first' => 1, 'second' => 'two']);
+    }
+
+    public function testListContextUsesIndexesAsKeys(): void
+    {
+        $this->rpc
+            ->assertDefinedCodec(ProtobufCodec::class)
+            ->assertCalledWithContext(LogLevel::Info, [
+                'message' => 'some message',
+                'logAttrs' => [
+                    ['key' => '0', 'value' => 'first'],
+                    ['key' => '1', 'value' => 'second'],
+                ],
+            ]);
+
+        $this->logger->info('some message', ['first', 'second']);
+    }
+
+    public function testInvalidUtf8InMessageIsReplaced(): void
+    {
+        $this->rpc->assertCalled(LogLevel::Info, "caf\u{FFFD}");
+        $this->logger->info("caf\xE9");
+    }
+
+    public function testInvalidUtf8InMessageAndKeyIsReplaced(): void
+    {
+        $this->rpc
+            ->assertDefinedCodec(ProtobufCodec::class)
+            ->assertCalledWithContext(LogLevel::Info, [
+                'message' => "caf\u{FFFD}",
+                'logAttrs' => [
+                    ['key' => "k\u{FFFD}", 'value' => 'bar'],
+                ],
+            ]);
+
+        $this->logger->info("caf\xE9", ["k\xE9" => 'bar']);
     }
 
     public function testContextValueThatCannotBeEncodedIsSkipped(): void

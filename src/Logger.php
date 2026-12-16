@@ -15,10 +15,12 @@ use Spiral\Goridge\RPC\RPCInterface;
 
 /**
  * @psalm-type TMessage = string|\Stringable
- * @psalm-type TContext = array<string, mixed>
+ * @psalm-type TContext = array<array-key, mixed>
  */
 final class Logger
 {
+    private const JSON_FLAGS = \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE;
+
     private readonly RPCInterface $rpc;
     private readonly CodecInterface $codec;
 
@@ -84,14 +86,27 @@ final class Logger
     }
 
     /**
+     * Replaces invalid UTF-8 sequences with U+FFFD: both the Protobuf and the JSON codec reject such strings.
+     */
+    private static function toUtf8(string $value): string
+    {
+        // A JSON round trip rather than mb_scrub(): ext-mbstring is not required, and its polyfill drops the bytes
+        return \preg_match('//u', $value) === 1
+            ? $value
+            : (string) \json_decode(\json_encode($value, \JSON_THROW_ON_ERROR | self::JSON_FLAGS));
+    }
+
+    /**
      * @param TContext $context
      * @throws LoggerException
      */
     private function send(LogLevel $level, string|\Stringable $message, array $context = []): void
     {
+        $message = self::toUtf8((string) $message);
+
         try {
             if ($context === []) {
-                $this->rpc->call($level->name, (string) $message);
+                $this->rpc->call($level->name, $message);
             } else {
                 $attrs = [];
 
@@ -99,7 +114,7 @@ final class Logger
                 foreach ($context as $key => $value) {
                     try {
                         $attrs[] = new LogAttrs(data: [
-                            'key' => $key,
+                            'key' => self::toUtf8((string) $key),
                             'value' => $this->prepareValue($value),
                         ]);
                     } catch (\Throwable) {
@@ -113,7 +128,7 @@ final class Logger
                     ->call(
                         $level,
                         new LogEntry([
-                            'message' => (string) $message,
+                            'message' => $message,
                             'log_attrs' => $attrs,
                         ]),
                     );
@@ -138,14 +153,10 @@ final class Logger
      */
     private function prepareValue(mixed $value): string
     {
-        if (\is_string($value)) {
-            return $value;
+        if (\is_string($value) || $value instanceof \Stringable) {
+            return self::toUtf8((string) $value);
         }
 
-        if ($value instanceof \Stringable) {
-            return (string) $value;
-        }
-
-        return \json_encode($value, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
+        return \json_encode($value, \JSON_THROW_ON_ERROR | self::JSON_FLAGS);
     }
 }
