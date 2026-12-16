@@ -14,6 +14,7 @@
 
 [![Psalm Level](https://shepherd.dev/github/roadrunner-php/app-logger/level.svg)](https://shepherd.dev/github/roadrunner-php/app-logger)
 [![Type Coverage](https://shepherd.dev/github/roadrunner-php/app-logger/coverage.svg)](https://shepherd.dev/github/roadrunner-php/app-logger)
+[![Codecov](https://codecov.io/gh/roadrunner-php/app-logger/branch/2.x/graph/badge.svg)](https://app.codecov.io/gh/roadrunner-php/app-logger/tree/2.x)
 [![Mutation testing badge](https://img.shields.io/endpoint?style=flat&url=https%3A%2F%2Fbadge-api.stryker-mutator.io%2Fgithub.com%2Froadrunner-php%2Fapp-logger%2F2.x)](https://dashboard.stryker-mutator.io/reports/github.com/roadrunner-php/app-logger/2.x)
 
 </div>
@@ -37,7 +38,7 @@ composer require roadrunner/app-logger
 
 ### Configuration
 
-Such a configuration would be quite feasible to run:
+Enable RPC and set the minimum level of the `app` channel:
 
 ```yaml
 rpc:
@@ -67,9 +68,11 @@ $logger = new Logger($rpc);
 $logger->info('Info message');
 ```
 
+Need a PSR-3 logger? [`roadrunner/psr-logger`](https://packagist.org/packages/roadrunner/psr-logger) wraps this class into `Psr\Log\LoggerInterface`.
+
 ## Available methods
 
-`debug`, `error`, `info` and `warning` are mapped to the RoadRunner logger, and `log` is mapped to stderr.
+`debug`, `error`, `info` and `warning` write to the `app` channel of the RoadRunner logger. `log` writes raw text to the server's stderr and ignores the level and format of the channel.
 
 ```PHP
 /**
@@ -105,6 +108,29 @@ Every method also accepts a context array as the second argument. Its values are
 ```PHP
 $logger->info('User logged in', ['user_id' => 42, 'roles' => ['admin']]);
 ```
+
+A value that cannot be encoded does not cost you the entry: a resource is logged as `[resource (stream)]`, an object whose `__toString()` or `jsonSerialize()` throws as `[Class\Name: exception message]`. Invalid UTF-8 is replaced with `�` in messages, keys and values.
+
+## Error handling
+
+Every method throws `RoadRunner\Logger\Exception\LoggerException` when the entry is not delivered: RoadRunner rejected it, the connection is lost, or the payload cannot be encoded. The original exception is in `getPrevious()`.
+
+```PHP
+use RoadRunner\Logger\Exception\LoggerException;
+
+try {
+    $logger->info('Info message');
+} catch (LoggerException $e) {
+    \error_log($e->getMessage());
+}
+```
+
+## Upgrading from 1.x
+
+- `LoggerException` is final and extends `\RuntimeException` instead of `\Exception`.
+- Connection, protocol and codec errors are thrown as `LoggerException`. If you caught exceptions of `roadrunner/goridge` around log calls, catch `LoggerException` instead.
+- Context values that cannot be encoded appear in the log as a replacement instead of being dropped.
+- The Psalm types `TMessage` and `TContext` of `Logger` are removed.
 
 <a href="https://spiral.dev/">
 <img src="https://user-images.githubusercontent.com/773481/220979012-e67b74b5-3db1-41b7-bdb0-8a042587dedc.jpg" alt="try Spiral Framework" />
