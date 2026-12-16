@@ -109,12 +109,18 @@ final class Logger
                 \is_string($value), $value instanceof \Stringable => Utf8::scrub((string) $value),
                 \is_float($value) && !\is_finite($value) => (string) $value,
                 \is_resource($value) => '[' . \get_debug_type($value) . ']',
-                default => (string) \json_encode($value, \JSON_PARTIAL_OUTPUT_ON_ERROR | self::JSON_FLAGS),
+                default => self::toJson($value),
             };
         } catch (\Throwable $e) {
             // User code: __toString() or jsonSerialize()
             return Utf8::scrub(\sprintf('[%s: %s]', \get_debug_type($value), $e->getMessage()));
         }
+    }
+
+    private static function toJson(mixed $value): string
+    {
+        /** @var string With partial output an encoding error never results in `false`. */
+        return \json_encode($value, \JSON_PARTIAL_OUTPUT_ON_ERROR | self::JSON_FLAGS);
     }
 
     /**
